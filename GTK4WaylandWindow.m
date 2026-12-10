@@ -863,6 +863,47 @@ static gboolean controlDefaultKey(GtkEventControllerKey *controller, guint keyva
   return YES;
 }
 
+static NSMenuView *hostedMenuView(NSView *decoration)
+{
+  for (NSView *view in decoration.subviews)
+    if ([view isKindOfClass:[NSMenuView class]]) return (NSMenuView *)view;
+  return nil;
+}
+// Lines the GTK menu bar up with AppKit's menu strip, using the same mapping
+// as the native controls.
+- (void)placeNativeMainMenu
+{
+  NSMenuView *menu = hostedMenuView(self);
+  graphene_rect_t body;
+  if (!_mainMenuBar || !menu || !gtk_widget_compute_bounds(_nativeContent, _host, &body)) return;
+  CGFloat factor = [window userSpaceScaleFactor] / MAX(1, gtk_widget_get_scale_factor(_host));
+  NSRect frame = [menu frame], bounds = [self bounds];
+  CGFloat top = ([self isFlipped] ? NSMinY(frame) - NSMinY(bounds) : NSMaxY(bounds) - NSMaxY(frame)) * factor - body.origin.y;
+  gtk_widget_set_margin_top(GTK4WaylandMainMenuBarWidget(_mainMenuBar), MAX(0, lround(top)));
+}
+- (void)setNativeMainMenu:(NSMenu *)menu
+{
+  if (!_host) return;
+  if (!menu) {
+    if (_mainMenuBar) {
+      gtk_overlay_remove_overlay(GTK_OVERLAY(_nativeContentOverlay), GTK4WaylandMainMenuBarWidget(_mainMenuBar));
+      [_mainMenuBar release]; _mainMenuBar = nil;
+    }
+    return;
+  }
+  if (!_mainMenuBar) {
+    _mainMenuBar = GTK4WaylandMainMenuBarNew();
+    GtkWidget *bar = GTK4WaylandMainMenuBarWidget(_mainMenuBar);
+    // AppKit keeps laying out its menu view, sized to GTK's menu bar height.
+    // The native bar covers that strip.
+    gtk_widget_set_valign(bar, GTK_ALIGN_START);
+    gtk_widget_set_halign(bar, GTK_ALIGN_FILL);
+    gtk_overlay_add_overlay(GTK_OVERLAY(_nativeContentOverlay), bar);
+  }
+  GTK4WaylandMainMenuBarSetMenu(_mainMenuBar, menu);
+  [hostedMenuView(self) setHidden:YES];
+  [self placeNativeMainMenu];
+}
 - (BOOL)orderNativeWindow:(NSInteger)place relativeTo:(NSInteger)other
 {
   if (!_windowNumber || !_host) return NO;
@@ -953,6 +994,7 @@ static gboolean controlDefaultKey(GtkEventControllerKey *controller, guint keyva
       [self alignHostedMenuWithNativeToolbar:nativeToolbar];
     }
     NSMutableArray *nativeRects = [NSMutableArray arrayWithArray:[_nativeControls update]];
+    [self placeNativeMainMenu];
     BOOL fallbackNeeded=hasMenu || [self titlebarAccessoryArea] || (hasToolbar && !nativeToolbar)
       || !GSNativeViewPeerForView(window.contentView);
     gtk_widget_set_visible(_appKitClip,fallbackNeeded);
@@ -1018,6 +1060,7 @@ static gboolean controlDefaultKey(GtkEventControllerKey *controller, guint keyva
   [_nativeControls release];
   [_hostTimer invalidate];
   [_toolbarSignature release];
+  [_mainMenuBar release];
   for (GTK4WaylandView *bridge in _toolbarSelectionBridges) [bridge invalidate];
   [_toolbarSelectionBridges release];
   if (_host) {

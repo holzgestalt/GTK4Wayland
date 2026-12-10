@@ -18,6 +18,7 @@ double GTK4WaylandWindowCornerRadius(GtkWidget *widget);
   GtkWidget *_nativeContent;
   GtkWidget *_nativeBackground;
   GtkWidget *_nativeContentOverlay;
+  id _mainMenuBar;
   GtkWidget *_appKitContent;
   GtkWidget *_appKitClip;
   NSHashTable *_nativeTables;
@@ -48,4 +49,7 @@ double GTK4WaylandWindowCornerRadius(GtkWidget *widget);
   NSSize _nativeMinSize;
 }
 - (void)synchronizeNativeWindow:(id)sender;
+/** Shows menu as a native GTK menu bar over the strip AppKit reserves for
+ * its in-window menu, or removes it when menu is nil. */
+- (void)setNativeMainMenu:(NSMenu *)menu;
 @end

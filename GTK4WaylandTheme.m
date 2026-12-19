@@ -123,6 +123,10 @@ void GTK4WaylandRoundWindowCorners(GtkWidget *window, gpointer unused)
 @end
 
 @implementation GTK4WaylandTheme
++ (NSString *)defaultBackendName
+{
+  return @"wayland";
+}
 // GTK marks default actions with its native suggested-action style. The
 // inherited GNUstep return-arrow bitmap is not part of the button content.
 - (void)setKeyEquivalent:(NSString *)key forButtonCell:(NSButtonCell *)cell

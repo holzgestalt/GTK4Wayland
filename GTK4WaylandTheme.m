@@ -122,6 +122,27 @@ void GTK4WaylandRoundWindowCorners(GtkWidget *window, gpointer unused)
 - (GSWindowDecorationView *)windowView;
 @end
 
+
+/* The Wayland app ID of the application's windows, the same as the GNUstep
+ * backend's: the main bundle's CFBundleIdentifier, else the process name, with
+ * every character but A-Za-z0-9._- replaced by an underscore. GNOME Shell
+ * takes a window's icon from the desktop entry <app ID>.desktop. */
+static NSString *applicationID(void)
+{
+  NSString *name = [[NSBundle mainBundle] bundleIdentifier];
+  NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:
+    @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"];
+  NSMutableString *identifier;
+  NSUInteger i;
+
+  if ([name length] == 0) name = [[NSProcessInfo processInfo] processName];
+  identifier = [NSMutableString stringWithString:name];
+  for (i = 0; i < [identifier length]; i++)
+    if (![allowed characterIsMember:[identifier characterAtIndex:i]])
+      [identifier replaceCharactersInRange:NSMakeRange(i, 1) withString:@"_"];
+  return identifier;
+}
+
 @implementation GTK4WaylandTheme
 + (NSString *)defaultBackendName
 {
@@ -291,7 +312,7 @@ void GTK4WaylandRoundWindowCorners(GtkWidget *window, gpointer unused)
     // Plain GtkWindows use GLib's program name as their Wayland app ID.
     // An AppKit launcher does not initialize it through GtkApplication.
     if (!g_get_prgname())
-      g_set_prgname([[[NSProcessInfo processInfo] processName] UTF8String]);
+      g_set_prgname([applicationID() UTF8String]);
     if (!gdk_display_get_default()) gdk_set_allowed_backends("wayland");
     _available = gtk4_renderer_init(&_renderer)
       && GDK_IS_WAYLAND_DISPLAY(gdk_display_get_default());

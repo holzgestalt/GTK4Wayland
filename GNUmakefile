@@ -4,6 +4,10 @@ GNUSTEP_THEME_OBJC_FILES = GTK4WaylandTheme.m GTK4WaylandMenu.m GTK4WaylandFileP
 GNUSTEP_THEME_C_FILES = GTK4Renderer.c
 GNUSTEP_THEME_ENTRY_SOURCE = GTK4WaylandEntry.m
 GNUSTEP_THEME_DEPENDENCIES = Classic
+# The libs-back servers a cross toolchain or ProjectCenter's image builds for
+# this theme besides X11 (make-toolchain.sh, gnustep-image.sh): it draws on
+# Wayland (+defaultBackendName).
+GNUSTEP_THEME_BACKENDS = wayland
 GNUSTEP_THEME_EXTRA_LIBS = $(shell pkg-config --libs gtk4-wayland)
 GS_THEME_BUILD_PC_DIR = $(abspath obj/pkgconfig)
 ADDITIONAL_OBJCFLAGS = $(shell pkg-config --cflags gtk4)
